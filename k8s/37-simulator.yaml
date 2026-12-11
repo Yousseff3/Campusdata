@@ -1,0 +1,58 @@
+# CONTEXTE ÉTUDIANT : S4-S6 | image API construite (elle contient app.simulator) et Kafka prêt
+# À PRÉPARER / ADAPTER : Mettre replicas à 0 pour couper le flux (ex. VM laissée allumée).
+# CONTRÔLE ATTENDU : Logs « message N -> salle : valide » ; le jeu du flux grossit dans l'interface.
+#
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulator
+  namespace: campusdata
+spec:
+  # Un seul simulateur : deux copies enverraient chacune leurs mesures (en doublon).
+  replicas: 1
+  selector:
+    matchLabels:
+      app: simulator
+  template:
+    metadata:
+      labels:
+        app: simulator
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: simulator
+          # Même image que l'API ; aucun port, il publie vers kafka:9092.
+          image: campus-api:local
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "app.simulator"]
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            # Un tour de mesures (une par salle) toutes les 10 s.
+            - name: SIMULATOR_INTERVAL_SECONDS
+              value: "10"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

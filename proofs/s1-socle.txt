@@ -1,0 +1,21 @@
+﻿> docker compose -f compose.dev.yaml ps
+NAME                  IMAGE                COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+campusdata-dev-db-1   postgres:17-alpine   "docker-entrypoint.sÔÇª"   db        9 minutes ago   Up 9 minutes (healthy)   127.0.0.1:5432->5432/tcp
+> curl -i /health/live
+HTTP/1.1 200 OK
+date: Fri, 11 Dec 2026 10:49:35 GMT
+server: uvicorn
+content-length: 15
+content-type: application/json
+
+{"status":"ok"}
+> curl -i /health/ready
+HTTP/1.1 200 OK
+date: Fri, 11 Dec 2026 10:49:35 GMT
+server: uvicorn
+content-length: 18
+content-type: application/json
+
+{"status":"ready"}
+> curl -s /api/version
+{"version":"dev"}
